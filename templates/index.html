@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MC6106 — Question 2 (CO2): Linear & Logistic Regression Student Manager</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #F5F5F7;
+      --surface: rgba(255, 255, 255, 0.88);
+      --border: #E4E7EC;
+      --text: #101828;
+      --muted: #475467;
+      --accent: #D92D20;
+      --accent-soft: #FEF3F2;
+      --green: #12B76A;
+      --green-soft: #ECFDF3;
+      --dot: #D0D5DD;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+      background-size: 18px 18px;
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px 24px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: 0 4px 20px rgba(16, 24, 40, 0.04);
+    }
+    .tag {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: #101828;
+      color: #FFFFFF;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+    .topbar h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .topbar p { font-size: 13px; color: var(--muted); }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--text);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: #F9FAFB; border-color: #98A2B3; }
+    .btn-dark { background: #101828; color: #FFFFFF; border-color: #101828; }
+    .btn-dark:hover { background: #1D2939; }
+    .btn-red { background: var(--accent); color: #FFFFFF; border-color: var(--accent); }
+
+    select.split-select {
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 6px;
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      flex: 1;
+      min-width: 175px;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #101828;
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(16, 24, 40, 0.14);
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px 20px;
+    }
+    .kpi-lbl {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .kpi-num {
+      font-family: ui-monospace, monospace;
+      font-size: 23px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .kpi-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Cards & Panels */
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 18px rgba(16, 24, 40, 0.03);
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .card-head h2 { font-size: 16.5px; font-weight: 700; }
+    .pill {
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #FECDCA;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(430px, 1fr));
+      gap: 18px;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; max-height: 430px; border: 1px solid var(--border); border-radius: 14px; background: #FFFFFF; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: #F9FAFB; font-weight: 600; color: var(--muted); position: sticky; top: 0; z-index: 1; }
+    tr:hover td { background: #F9FAFB; }
+
+    .badge-yes { background: var(--green-soft); color: #027A48; padding: 2px 9px; border-radius: 999px; font-weight: 600; font-size: 11.5px; }
+    .badge-no { background: var(--accent-soft); color: var(--accent); padding: 2px 9px; border-radius: 999px; font-weight: 600; font-size: 11.5px; }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .chart-box { position: relative; height: 290px; width: 100%; }
+    .cm-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      max-width: 360px;
+      margin: 12px auto;
+    }
+    .cm-cell {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+    .cm-cell strong { display: block; font-size: 22px; font-family: ui-monospace, monospace; }
+    .cm-cell span { font-size: 11.5px; color: var(--muted); }
+    .step-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+    .step-item { background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 11px 14px; font-size: 12.5px; }
+    .step-item strong { color: var(--text); display: block; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div>
+        <span class="tag">S.A. Engineering College • Dept. of MCA • MC6106</span>
+        <h1>Question 2 (CO2): Linear & Logistic Regression Student Manager</h1>
+        <p>Demonstrating all 9 tasks on <code>student_performance.csv</code> (500 Records, 11 Attributes)</p>
+      </div>
+      <div class="controls">
+        <label style="font-size:12.5px; font-weight:600; color:var(--muted);">Train/Test Split:</label>
+        <select id="split-select" class="split-select" onchange="loadQ2()">
+          <option value="0.20" selected>80% Train / 20% Test</option>
+          <option value="0.25">75% Train / 25% Test</option>
+          <option value="0.30">70% Train / 30% Test</option>
+        </select>
+        <a class="btn" href="/download/csv">Export Test Predictions (.csv)</a>
+        <a class="btn" href="/download/xlsx">Export Full Report (.xlsx)</a>
+        <button class="btn btn-dark" onclick="loadQ2()">Retrain Models</button>
+      </div>
+    </header>
+
+    <!-- OVERVIEW KPIs -->
+    <div class="kpi-grid" id="top-kpis"></div>
+
+    <!-- TABS -->
+    <nav class="tabs">
+      <button class="tab-btn active" onclick="openTab('overview', this)">1. Tasks 1–3 & 8–9: Summary & Comparison</button>
+      <button class="tab-btn" onclick="openTab('linear', this)">2. Tasks 4–5: Linear Regression (final_score)</button>
+      <button class="tab-btn" onclick="openTab('logistic', this)">3. Tasks 6–7: Logistic Regression (passed)</button>
+      <button class="tab-btn" onclick="openTab('predictions', this)">4. Task 7 & 9: Test Set Predictions Table</button>
+      <button class="tab-btn" onclick="openTab('manager', this)">5. Mini Student Manager & Live Predictor</button>
+    </nav>
+
+    <!-- TAB 1: OVERVIEW (TASKS 1-3 & 8-9) -->
+    <section id="tab-overview" class="panel active">
+      <div class="card">
+        <div class="card-head">
+          <h2>Assignment Question 2 — 9-Task Execution Checklist</h2>
+          <span class="pill">CO2 • K3 • 20 Marks</span>
+        </div>
+        <ul class="step-list" id="checklist-grid"></ul>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Task 8 & 9 — Side-by-Side Model Performance Comparison Table</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model Algorithm</th>
+                <th>Learning Task</th>
+                <th>Target Variable</th>
+                <th>Train / Test Split</th>
+                <th>Key Performance Metrics</th>
+              </tr>
+            </thead>
+            <tbody id="comparison-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LINEAR REGRESSION (TASKS 4 & 5) -->
+    <section id="tab-linear" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Linear Regression — Predicting Continuous Target (<code>final_score</code>)</h2>
+          <span class="pill">Tasks 4 & 5</span>
+        </div>
+        <div class="kpi-grid" id="lin-kpis"></div>
+        <div class="grid-2">
+          <div>
+            <h3 style="font-size:14px; margin-bottom:8px;">Actual vs. Predicted <code>final_score</code> (Test Set)</h3>
+            <div class="chart-box"><canvas id="linScatterChart"></canvas></div>
+          </div>
+          <div>
+            <h3 style="font-size:14px; margin-bottom:8px;">Feature Coefficients (Standardized Weights)</h3>
+            <div class="chart-box"><canvas id="linCoefChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Linear Regression Learned Feature Weights Table</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Input Feature</th><th>Standardized Weight (β)</th><th>Effect on <code>final_score</code></th></tr></thead>
+            <tbody id="lin-coef-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LOGISTIC REGRESSION (TASKS 6 & 7) -->
+    <section id="tab-logistic" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Logistic Regression — Classifying Predefined Categories (<code>passed</code>: Yes / No)</h2>
+          <span class="pill">Tasks 6 & 7</span>
+        </div>
+        <div class="kpi-grid" id="log-kpis"></div>
+        <div class="grid-2">
+          <div>
+            <h3 style="font-size:14px; text-align:center; margin-bottom:8px;">Confusion Matrix (Testing Dataset)</h3>
+            <div class="cm-grid" id="log-cm-grid"></div>
+          </div>
+          <div>
+            <h3 style="font-size:14px; margin-bottom:8px;">ROC Curve (Receiver Operating Characteristic)</h3>
+            <div class="chart-box"><canvas id="rocChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Logistic Regression Log-Odds & Odds Ratios Table</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Input Feature</th><th>Log-Odds Coefficient (β)</th><th>Odds Ratio (e<sup>β</sup>)</th><th>Impact on Passing</th></tr></thead>
+            <tbody id="log-coef-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TEST SET PREDICTIONS TABLE -->
+    <section id="tab-predictions" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Testing Dataset Predictions — Both Models Side-by-Side (<span id="test-count-lbl">100</span> Test Students)</h2>
+          <input id="pred-search" placeholder="Filter by Student ID or Match..." oninput="renderTestTable()" style="padding:8px 12px; border-radius:10px; border:1px solid var(--border); font-size:13px;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Student ID</th>
+                <th>Actual Final Score</th>
+                <th>Linear Reg Predicted</th>
+                <th>Residual Error</th>
+                <th>Actual Passed</th>
+                <th>Logistic Reg Predicted</th>
+                <th>Pass Probability</th>
+                <th>Classification Status</th>
+              </tr>
+            </thead>
+            <tbody id="test-pred-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: MINI STUDENT MANAGER + LIVE PREDICTOR -->
+    <section id="tab-manager" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Live Two-Model Predictor (Test Custom Student Input)</h2>
+          <span class="pill">Linear + Logistic Inference</span>
+        </div>
+        <form onsubmit="runLivePredict(event)">
+          <div class="form-grid">
+            <div class="field"><label>Gender</label><select id="p-gender"><option>Female</option><option>Male</option></select></div>
+            <div class="field"><label>Age</label><input type="number" id="p-age" value="17" min="14" max="25" /></div>
+            <div class="field"><label>Study Hours / Week</label><input type="number" step="0.5" id="p-hours" value="22" min="0" max="60" /></div>
+            <div class="field"><label>Attendance Rate (%)</label><input type="number" step="0.5" id="p-att" value="89" min="0" max="100" /></div>
+            <div class="field"><label>Parent Education</label>
+              <select id="p-edu"><option>Bachelor</option><option>Master</option><option>High School</option><option>PhD</option></select>
+            </div>
+            <div class="field"><label>Internet Access</label><select id="p-net"><option>Yes</option><option>No</option></select></div>
+            <div class="field"><label>Extracurricular</label><select id="p-ext"><option>Yes</option><option>No</option></select></div>
+            <div class="field"><label>Previous Score</label><input type="number" id="p-prev" value="76" min="0" max="100" /></div>
+          </div>
+          <button type="submit" class="btn btn-dark">Predict Final Score & Pass Category</button>
+        </form>
+        <div class="kpi-grid" id="live-pred-box" style="margin-top:16px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Mini Student Manager — Add / Manage Dataset Records (<span id="mgr-total">500</span> Rows)</h2>
+          <button class="btn" onclick="resetDb()">Reset to Original 500 CSV Rows</button>
+        </div>
+        <form id="mgr-add-form" onsubmit="handleAddRecord(event)">
+          <div class="form-grid">
+            <div class="field"><label>Student ID</label><input required id="m-id" placeholder="STU0501" /></div>
+            <div class="field"><label>Gender</label><select id="m-gender"><option>Female</option><option>Male</option></select></div>
+            <div class="field"><label>Age</label><input type="number" id="m-age" value="17" required /></div>
+            <div class="field"><label>Study Hours / Week</label><input type="number" step="0.5" id="m-hours" value="19" required /></div>
+            <div class="field"><label>Attendance Rate (%)</label><input type="number" step="0.1" id="m-att" value="85.0" required /></div>
+            <div class="field"><label>Parent Education</label>
+              <select id="m-edu"><option>Bachelor</option><option>Master</option><option>High School</option><option>PhD</option></select>
+            </div>
+            <div class="field"><label>Internet Access</label><select id="m-net"><option>Yes</option><option>No</option></select></div>
+            <div class="field"><label>Extracurricular</label><select id="m-ext"><option>Yes</option><option>No</option></select></div>
+            <div class="field"><label>Previous Score</label><input type="number" id="m-prev" value="70" required /></div>
+            <div class="field"><label>Final Score</label><input type="number" id="m-final" value="75" required /></div>
+            <div class="field"><label>Passed</label><select id="m-pass"><option>Yes</option><option>No</option></select></div>
+          </div>
+          <button type="submit" class="btn btn-red">+ Add Student & Retrain Regression Models</button>
+        </form>
+
+        <div class="table-wrap" style="margin-top:16px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Student ID</th><th>Gender</th><th>Age</th><th>Study Hrs</th><th>Attendance</th>
+                <th>Parent Edu</th><th>Prev Score</th><th>Final Score</th><th>Passed</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="mgr-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let DATA = null;
+    let charts = {};
+
+    function openTab(name, btn) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    async function loadQ2() {
+      const split = document.getElementById("split-select").value;
+      const res = await fetch("/api/run_q2?test_size=" + split);
+      DATA = await res.json();
+      renderAll();
+    }
+
+    function renderAll() {
+      if (!DATA) return;
+      const info = DATA.dataset_info;
+      const lin = DATA.linear_regression;
+      const log = DATA.logistic_regression;
+
+      document.getElementById("top-kpis").innerHTML = `
+        <div class="kpi"><div class="kpi-lbl">Dataset & Split</div><div class="kpi-num">${info.train_samples} / ${info.test_samples}</div><div class="kpi-note">${info.split_ratio} (${info.total_records} total)</div></div>
+        <div class="kpi"><div class="kpi-lbl">Linear Reg R² Score</div><div class="kpi-num">${lin.r2}</div><div class="kpi-note">RMSE: ${lin.rmse} | MAE: ${lin.mae}</div></div>
+        <div class="kpi"><div class="kpi-lbl">Logistic Reg Accuracy</div><div class="kpi-num">${log.accuracy}%</div><div class="kpi-note">F1-Score: ${log.f1}% | AUC: ${log.roc_auc}</div></div>
+        <div class="kpi"><div class="kpi-lbl">Preprocessing Applied</div><div class="kpi-num">${info.missing_imputed} NaNs</div><div class="kpi-note">Mode imputed + One-Hot + StandardScaler</div></div>
+      `;
+
+      // Checklist
+      const tasks = [
+        { t: "Task 1: Import & Variable Identification", d: `Inputs (X): ${info.encoded_feature_count} features | Targets: ${info.continuous_target} & ${info.categorical_target}` },
+        { t: "Task 2: Data Preprocessing", d: `Imputed ${info.missing_imputed} missing parent_education values ('${info.imputed_mode}'), One-Hot encoded & StandardScaled` },
+        { t: "Task 3: Train-Test Split", d: `Stratified split: ${info.train_samples} training records & ${info.test_samples} testing records` },
+        { t: "Task 4 & 5: Linear Regression", d: `Trained on continuous target '${info.continuous_target}'; achieved R² = ${lin.r2}, RMSE = ${lin.rmse}` },
+        { t: "Task 6 & 7: Logistic Regression", d: `Trained on binary category '${info.categorical_target}'; achieved ${log.accuracy}% test accuracy` },
+        { t: "Task 8 & 9: Metrics, Tables & Visuals", d: `Generated R², MSE, RMSE, MAE, Accuracy, Precision, Recall, F1, ROC-AUC, CM & Excel/CSV exports` },
+      ];
+      document.getElementById("checklist-grid").innerHTML = tasks.map(x => `<li class="step-item"><strong>${x.t}</strong>${x.d}</li>`).join("");
+
+      // Comparison Table
+      document.getElementById("comparison-tbody").innerHTML = `
+        <tr>
+          <td><strong>Linear Regression</strong></td>
+          <td>Supervised Regression (Continuous)</td>
+          <td><code>final_score</code></td>
+          <td>${info.train_samples} / ${info.test_samples}</td>
+          <td>R² = <strong>${lin.r2}</strong> | RMSE = <strong>${lin.rmse}</strong> | MAE = <strong>${lin.mae}</strong> | MSE = <strong>${lin.mse}</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Logistic Regression</strong></td>
+          <td>Supervised Classification (Categorical)</td>
+          <td><code>passed</code> (Yes / No)</td>
+          <td>${info.train_samples} / ${info.test_samples}</td>
+          <td>Accuracy = <strong>${log.accuracy}%</strong> | Precision = <strong>${log.precision}%</strong> | Recall = <strong>${log.recall}%</strong> | F1 = <strong>${log.f1}%</strong> | AUC = <strong>${log.roc_auc}</strong></td>
+        </tr>
+      `;
+
+      // Linear Regression Tab
+      document.getElementById("lin-kpis").innerHTML = `
+        <div class="kpi"><div class="kpi-lbl">R² (Coefficient of Determination)</div><div class="kpi-num">${lin.r2}</div></div>
+        <div class="kpi"><div class="kpi-lbl">Root Mean Squared Error (RMSE)</div><div class="kpi-num">${lin.rmse}</div></div>
+        <div class="kpi"><div class="kpi-lbl">Mean Absolute Error (MAE)</div><div class="kpi-num">${lin.mae}</div></div>
+        <div class="kpi"><div class="kpi-lbl">Mean Squared Error (MSE)</div><div class="kpi-num">${lin.mse}</div></div>
+      `;
+
+      document.getElementById("lin-coef-tbody").innerHTML = lin.coefficients.map(c => `
+        <tr>
+          <td><code>${c.feature}</code></td>
+          <td><strong>${c.coefficient >= 0 ? "+" + c.coefficient : c.coefficient}</strong></td>
+          <td>${c.coefficient >= 0 ? "Increases predicted final_score" : "Decreases predicted final_score"}</td>
+        </tr>
+      `).join("");
+
+      if (charts.linScatter) charts.linScatter.destroy();
+      charts.linScatter = new Chart(document.getElementById("linScatterChart"), {
+        type: "scatter",
+        data: {
+          datasets: [{
+            label: "Test Students (Actual vs Predicted)",
+            data: DATA.test_predictions.map(r => ({ x: r.actual_final_score, y: r.predicted_final_score })),
+            backgroundColor: "#101828"
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { title: { display: true, text: "Actual final_score" } },
+            y: { title: { display: true, text: "Predicted final_score" } }
+          }
+        }
+      });
+
+      if (charts.linCoef) charts.linCoef.destroy();
+      charts.linCoef = new Chart(document.getElementById("linCoefChart"), {
+        type: "bar",
+        data: {
+          labels: lin.coefficients.map(c => c.feature),
+          datasets: [{
+            label: "Standardized Weight (β)",
+            data: lin.coefficients.map(c => c.coefficient),
+            backgroundColor: lin.coefficients.map(c => c.coefficient >= 0 ? "#12B76A" : "#D92D20"),
+            borderRadius: 6
+          }]
+        },
+        options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      // Logistic Regression Tab
+      document.getElementById("log-kpis").innerHTML = `
+        <div class="kpi"><div class="kpi-lbl">Accuracy Score</div><div class="kpi-num">${log.accuracy}%</div></div>
+        <div class="kpi"><div class="kpi-lbl">Precision</div><div class="kpi-num">${log.precision}%</div></div>
+        <div class="kpi"><div class="kpi-lbl">Recall (Sensitivity)</div><div class="kpi-num">${log.recall}%</div></div>
+        <div class="kpi"><div class="kpi-lbl">F1-Score & ROC-AUC</div><div class="kpi-num">${log.f1}% / ${log.roc_auc}</div></div>
+      `;
+
+      const cm = log.confusion_matrix;
+      document.getElementById("log-cm-grid").innerHTML = `
+        <div class="cm-cell"><strong>${cm[0][0]}</strong><span>True Negative (Actual No, Pred No)</span></div>
+        <div class="cm-cell"><strong>${cm[0][1]}</strong><span>False Positive (Actual No, Pred Yes)</span></div>
+        <div class="cm-cell"><strong>${cm[1][0]}</strong><span>False Negative (Actual Yes, Pred No)</span></div>
+        <div class="cm-cell"><strong>${cm[1][1]}</strong><span>True Positive (Actual Yes, Pred Yes)</span></div>
+      `;
+
+      document.getElementById("log-coef-tbody").innerHTML = log.coefficients.map(c => `
+        <tr>
+          <td><code>${c.feature}</code></td>
+          <td><strong>${c.log_odds_coef >= 0 ? "+" + c.log_odds_coef : c.log_odds_coef}</strong></td>
+          <td>${c.odds_ratio}x</td>
+          <td>${c.log_odds_coef >= 0 ? "Higher pass likelihood" : "Lower pass likelihood"}</td>
+        </tr>
+      `).join("");
+
+      if (charts.roc) charts.roc.destroy();
+      charts.roc = new Chart(document.getElementById("rocChart"), {
+        type: "line",
+        data: {
+          datasets: [{
+            label: `ROC Curve (AUC = ${log.roc_auc})`,
+            data: log.roc_curve.map(p => ({ x: p.fpr, y: p.tpr })),
+            borderColor: "#101828",
+            backgroundColor: "rgba(16,24,40,0.08)",
+            fill: true,
+            tension: 0.2,
+            pointRadius: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { type: "linear", min: 0, max: 1, title: { display: true, text: "False Positive Rate" } },
+            y: { min: 0, max: 1, title: { display: true, text: "True Positive Rate" } }
+          }
+        }
+      });
+
+      renderTestTable();
+      renderManagerTable();
+    }
+
+    function renderTestTable() {
+      if (!DATA) return;
+      const q = document.getElementById("pred-search").value.toLowerCase();
+      const rows = DATA.test_predictions.filter(r =>
+        !q || r.student_id.toLowerCase().includes(q) || r.classification_match.toLowerCase().includes(q)
+      );
+      document.getElementById("test-count-lbl").textContent = rows.length;
+      document.getElementById("test-pred-tbody").innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${r.student_id}</strong></td>
+          <td>${r.actual_final_score}</td>
+          <td><strong>${r.predicted_final_score}</strong></td>
+          <td>${r.residual_error >= 0 ? "+" + r.residual_error : r.residual_error}</td>
+          <td>${r.actual_passed}</td>
+          <td><strong>${r.predicted_passed}</strong></td>
+          <td>${r.pass_probability_pct}%</td>
+          <td><span class="${r.classification_match === 'Correct' ? 'badge-yes' : 'badge-no'}">${r.classification_match}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderManagerTable() {
+      if (!DATA) return;
+      document.getElementById("mgr-total").textContent = DATA.students.length;
+      document.getElementById("mgr-tbody").innerHTML = DATA.students.map(s => `
+        <tr>
+          <td><strong>${s.student_id}</strong></td>
+          <td>${s.gender}</td>
+          <td>${s.age}</td>
+          <td>${s.study_hours_per_week}h</td>
+          <td>${s.attendance_rate}%</td>
+          <td>${s.parent_education}</td>
+          <td>${s.previous_score}</td>
+          <td><strong>${s.final_score}</strong></td>
+          <td><span class="${s.passed === 'Yes' ? 'badge-yes' : 'badge-no'}">${s.passed}</span></td>
+          <td><button class="btn" style="padding:3px 9px; font-size:11.5px;" onclick="delRecord('${s.student_id}')">Delete</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function runLivePredict(e) {
+      e.preventDefault();
+      const payload = {
+        test_size: document.getElementById("split-select").value,
+        gender: document.getElementById("p-gender").value,
+        age: document.getElementById("p-age").value,
+        study_hours_per_week: document.getElementById("p-hours").value,
+        attendance_rate: document.getElementById("p-att").value,
+        parent_education: document.getElementById("p-edu").value,
+        internet_access: document.getElementById("p-net").value,
+        extracurricular: document.getElementById("p-ext").value,
+        previous_score: document.getElementById("p-prev").value,
+      };
+      const res = await fetch("/api/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const out = await res.json();
+      document.getElementById("live-pred-box").innerHTML = `
+        <div class="kpi"><div class="kpi-lbl">Linear Regression Prediction</div><div class="kpi-num">${out.predicted_final_score} / 100</div><div class="kpi-note">Predicted Continuous final_score</div></div>
+        <div class="kpi"><div class="kpi-lbl">Logistic Regression Category</div><div class="kpi-num">${out.predicted_category}</div><div class="kpi-note">Pass Probability: ${out.pass_probability_pct}%</div></div>
+      `;
+    }
+
+    async function handleAddRecord(e) {
+      e.preventDefault();
+      const payload = {
+        student_id: document.getElementById("m-id").value.trim(),
+        gender: document.getElementById("m-gender").value,
+        age: document.getElementById("m-age").value,
+        study_hours_per_week: document.getElementById("m-hours").value,
+        attendance_rate: document.getElementById("m-att").value,
+        parent_education: document.getElementById("m-edu").value,
+        internet_access: document.getElementById("m-net").value,
+        extracurricular: document.getElementById("m-ext").value,
+        previous_score: document.getElementById("m-prev").value,
+        final_score: document.getElementById("m-final").value,
+        passed: document.getElementById("m-pass").value,
+      };
+      await fetch("/api/students", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      document.getElementById("mgr-add-form").reset();
+      await loadQ2();
+    }
+
+    async function delRecord(id) {
+      await fetch("/api/students/" + encodeURIComponent(id), { method: "DELETE" });
+      await loadQ2();
+    }
+
+    async function resetDb() {
+      await fetch("/api/reset", { method: "POST" });
+      await loadQ2();
+    }
+
+    loadQ2();
+  </script>
+</body>
+</html>
